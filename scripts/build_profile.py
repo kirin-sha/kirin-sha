@@ -123,7 +123,10 @@ def weekly_items():
         return None
     items = []
     for e in root.findall(ATOM + "entry")[:5]:
-        d = (e.findtext(ATOM + "published") or "")[:10]
+        # 記事のURLに入っている公開日を使う（なければ published）
+        link = next((l.get("href", "") for l in e.findall(ATOM + "link") if l.get("rel", "alternate") == "alternate"), "")
+        m = re.search(r"/entry/(\d{4})/(\d{2})/(\d{2})/", link)
+        d = f"{m[1]}-{m[2]}-{m[3]}" if m else (e.findtext(ATOM + "published") or "")[:10]
         items.append(((e.findtext(ATOM + "title") or "").strip(), d))
     return items
 
