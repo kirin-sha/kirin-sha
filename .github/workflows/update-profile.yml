@@ -1,0 +1,36 @@
+name: プロフィールのカードを更新
+
+on:
+  schedule:
+    - cron: "0 22 * * *"   # 毎日 7:00（日本時間）
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/build_profile.py"
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: SVGを作り直す
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/build_profile.py
+      - name: 変わっていればコミットする
+        run: |
+          if git diff --quiet && [ -z "$(git ls-files --others --exclude-standard assets)" ]; then
+            echo "変更なし"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets
+          git commit -m "プロフィールのカードを更新"
+          git push
